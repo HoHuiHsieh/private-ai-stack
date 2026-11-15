@@ -29,7 +29,7 @@ Prompt for any agent:
 
 Two rules for working with an agent:
 
-- **Enter your own keys yourself.** Your LLM API key, NCBI email, and ngrok token are yours. Edit those
+- **Enter your own keys yourself.** Your LLM API key, and ngrok token are yours. Edit those
   lines in the file, rather than pasting them into the chat. Chat history may be stored outside the host.
 - **Read the agent's summary before you start the stack.** Check the list of values it filled in, and
   confirm the five hostnames are the ones you intended.
