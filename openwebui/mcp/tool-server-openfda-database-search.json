@@ -1,0 +1,17 @@
+[
+    {
+        "type": "mcp",
+        "url": "https://app.192-168-0-107.sslip.io/api/mcp/openfda",
+        "spec_type": "url",
+        "spec": "",
+        "path": "openapi.json",
+        "auth_type": "oauth_2.1_static",
+        "key": "",
+        "info": {
+            "id": "openfda-database-search",
+            "name": "OpenFDA Database Search",
+            "description": "OpenFDA is the U.S. Food and Drug Administration's public database of medical device regulatory data, it covers: Adverse events, Recalls and enforcement actions, Approvals and clearances, Classification, Registration and listing and UDI.",
+            "oauth_resource_parameter": "auto"
+        }
+    }
+]

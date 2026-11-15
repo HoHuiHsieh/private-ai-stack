@@ -1,0 +1,6 @@
+{
+  "web_search": true,
+  "code_interpreter": false,
+  "image_generation": false,
+  "memory": true
+}

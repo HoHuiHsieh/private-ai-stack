@@ -1,0 +1,17 @@
+[
+    {
+        "type": "mcp",
+        "url": "https://app.192-168-0-107.sslip.io/api/mcp/ncbi",
+        "spec_type": "url",
+        "spec": "",
+        "path": "openapi.json",
+        "auth_type": "oauth_2.1_static",
+        "key": "",
+        "info": {
+            "id": "ncbi-paper-search",
+            "name": "NCBI Paper Search",
+            "description": "Search PubMed and read biomedical papers, it's useful for: literature searches, reading abstracts and get citation details.",
+            "oauth_resource_parameter": "auto"
+        }
+    }
+]

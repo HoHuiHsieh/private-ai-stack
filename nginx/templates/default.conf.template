@@ -1,0 +1,134 @@
+# Rendered by the nginx image's envsubst (only *_HOST vars, see NGINX_ENVSUBST_FILTER).
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80 default_server;
+    return 301 https://$host$request_uri;
+}
+
+# --- Keycloak ---
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${AUTH_HOST};
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+
+    location / {
+        proxy_pass http://keycloak:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port $server_port;
+    }
+}
+
+# --- Open WebUI ---
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${CHAT_HOST};
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    client_max_body_size 100m;
+
+    location / {
+        # open-webui binds $PORT from the shared .env (3000), not its image default of 8080.
+        proxy_pass http://open-webui:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_buffering off;          # streaming responses
+        proxy_read_timeout 3600s;
+    }
+}
+
+# --- BookStack ---
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${BOOKSTACK_HOST};
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    client_max_body_size 100m;
+
+    location / {
+        proxy_pass http://bookstack:80;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+}
+
+# --- Docling Serve (document conversion API and UI) ---
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOCLING_HOST};
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    client_max_body_size 100m;   # documents can be large
+
+    location / {
+        proxy_pass http://docling:5001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 3600s;    # conversions can take minutes
+    }
+}
+
+# --- agent-service (+ static files) ---
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${APP_HOST};
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+
+    location /static/ {
+        alias /usr/share/nginx/static/;
+        expires 7d;
+        add_header Cache-Control "public";
+        try_files $uri =404;
+    }
+
+    location / {
+        proxy_pass http://agent-service:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;     # Next.js HMR in dev
+        proxy_set_header Connection $connection_upgrade;
+        proxy_buffering off;          # SSE / LangGraph streaming
+        proxy_read_timeout 3600s;
+    }
+}

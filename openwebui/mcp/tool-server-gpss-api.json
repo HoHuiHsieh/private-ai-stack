@@ -1,0 +1,17 @@
+[
+    {
+        "type": "mcp",
+        "url": "https://app.192-168-0-107.sslip.io/api/mcp/gpss-api",
+        "spec_type": "url",
+        "spec": "",
+        "path": "openapi.json",
+        "auth_type": "oauth_2.1_static",
+        "key": "",
+        "info": {
+            "id": "gpss-api",
+            "name": "GPSS Taiwan patent search",
+            "description": "GPSS is the patent search API that Taiwan's Intellectual Property Office (TIPO), You can search by publication or application number, applicant, inventor, IPC class, title, abstract, and date ranges.",
+            "oauth_resource_parameter": "auto"
+        }
+    }
+]

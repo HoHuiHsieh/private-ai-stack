@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml exec agent-service npm *)",
+      "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml exec agent-service npx *)",
+      "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml restart agent-service)",
+      "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml logs *)",
+      "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml ps *)",
+      "Bash(docker compose logs *)",
+      "Bash(docker compose ps *)",
+      "Bash(./start.sh dev)",
+      "Bash(curl -s https://app.*/api/health)",
+      "Read(./env/**)",
+      "Edit(./env/**)",
+      "Write(./env/**)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(npm *)"
+    ]
+  }
+}

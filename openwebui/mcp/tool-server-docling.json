@@ -1,0 +1,17 @@
+[
+    {
+        "type": "mcp",
+        "url": "https://app.192-168-0-107.sslip.io/api/mcp/docling",
+        "spec_type": "url",
+        "spec": "",
+        "path": "openapi.json",
+        "auth_type": "oauth_2.1_static",
+        "key": "",
+        "info": {
+            "id": "docling",
+            "name": "docling",
+            "description": "Docling turn a document at a URL into Markdown text that the model can read. ",
+            "oauth_resource_parameter": "auto"
+        }
+    }
+]

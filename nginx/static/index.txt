@@ -1,0 +1,1 @@
+Static files served at https://$APP_HOST/static/

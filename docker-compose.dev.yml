@@ -1,0 +1,15 @@
+# Dev override: only agent-service runs in dev mode; other services use the base config and .env.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+
+services:
+  agent-service:
+    build:
+      target: dev
+    env_file: [.env, env/.env.agent-service, env/.env.dev]   # .env.dev overrides .env
+    command: ["npx", "tsx", "server.ts"]   # Next.js dev + scheduler worker (see agent-service/server.ts)
+    volumes:
+      - ./agent-service:/app
+      - agent_node_modules:/app/node_modules
+
+volumes:
+  agent_node_modules:

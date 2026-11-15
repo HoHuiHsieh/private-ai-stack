@@ -1,0 +1,55 @@
+{
+  "realm": "${KC_REALM}",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "openwebui-user" },
+      { "name": "openwebui-admin" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "${OPENWEBUI_OIDC_CLIENT_ID}",
+      "name": "Open WebUI",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${OPENWEBUI_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "rootUrl": "${CHAT_PUBLIC_URL}",
+      "redirectUris": ["${CHAT_PUBLIC_URL}/oauth/oidc/callback"],
+      "webOrigins": ["${CHAT_PUBLIC_URL}"],
+      "defaultClientScopes": ["openid", "email", "profile", "roles"]
+    },
+    {
+      "clientId": "${AGENT_OIDC_CLIENT_ID}",
+      "name": "Agent Service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${AGENT_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "rootUrl": "${APP_PUBLIC_URL}",
+      "redirectUris": ["${APP_PUBLIC_URL}/api/auth/callback/keycloak"],
+      "webOrigins": ["${APP_PUBLIC_URL}"],
+      "defaultClientScopes": ["basic", "openid", "email", "profile", "roles"]
+    },
+    {
+      "clientId": "${BOOKSTACK_OIDC_CLIENT_ID}",
+      "name": "BookStack",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${BOOKSTACK_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "rootUrl": "${BOOKSTACK_PUBLIC_URL}",
+      "redirectUris": ["${BOOKSTACK_PUBLIC_URL}/oidc/callback"],
+      "webOrigins": ["${BOOKSTACK_PUBLIC_URL}"],
+      "defaultClientScopes": ["openid", "email", "profile"]
+    }
+  ]
+}
