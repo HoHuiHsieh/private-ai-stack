@@ -3,7 +3,8 @@
 This document explains how to let Open WebUI obtain an OAuth token from Keycloak and call the agent-service MCP endpoints.
 It uses a **pre-registered** Keycloak client. Anonymous dynamic client registration is not enabled.
 
-> The example hostnames use `192-168-0-107.sslip.io`. Replace them with your own host.
+> Replace every placeholder hostname below with the values from `.env`: `APP_PUBLIC_URL`, `CHAT_PUBLIC_URL`,
+> and `OIDC_ISSUER`. Never copy real secret values into this document or the import files.
 
 ## 1. Prerequisites
 
@@ -17,7 +18,9 @@ The following variables must exist in `.env`. Only the names are listed here; se
 | `MCP_JWKS_URL` | Realm JWKS URL, i.e. `<issuer>/protocol/openid-connect/certs` |
 | `CHAT_PUBLIC_URL` | Public URL of Open WebUI |
 
-After changing `.env`, recreate the container, or the change will not take effect:
+The MCP JSON files should use the base URL from `APP_PUBLIC_URL`, Open WebUI uses `CHAT_PUBLIC_URL`, and
+Keycloak uses `OIDC_ISSUER`. After changing `.env`, recreate the affected containers, or the changes will
+not take effect:
 
 ```
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d agent-service
@@ -41,7 +44,11 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d agent-servi
 
 The MCP connections can be imported into Open WebUI from the JSON files in `openwebui/mcp/`. Each service has one file, `tool-server-<name>.json`.
 
-Each file is a JSON array with one connection. The `url` has the form `https://app.<host>/api/mcp/<name>`. The files in the repository use the sample host `app.192-168-0-107.sslip.io`. Replace it with the host of your own `APP_PUBLIC_URL` before you import. Do not commit the change. See `openwebui/mcp/README.md`.
+Each file is a JSON array with one connection. Its `url` has the form
+`<APP_PUBLIC_URL>/api/mcp/<name>`. The tracked files contain a sample host; copy the files to a temporary
+directory or make a local-only edit and replace that host with the host component of your own
+`APP_PUBLIC_URL` before import. Do not commit deployment-specific URLs. See
+`openwebui/mcp/README.md`.
 
 1. Sign in to `https://chat.<host>/` as an administrator.
 2. Open the external tools (MCP) settings. The menu path depends on the Open WebUI version. Choose **Import** and select a file from `openwebui/mcp/`.
@@ -78,6 +85,7 @@ The discovery document is at `https://auth.<host>/realms/ai-stack/.well-known/op
 | `/api/mcp/gpss-api` | `search_patents`, `set_gpss_credentials`, `get_gpss_credential_status`, `delete_gpss_credentials` |
 | `/api/mcp/docling` | `convert_document_url`, `start_document_conversion`, `get_conversion_status`, `get_conversion_result` |
 | `/api/mcp/line` | `line_set_credentials` (secure form, owner only), `line_set_user_profile` (owner only; fills the reply template variables), `line_check_config`, `line_check_api`, `line_check_tunnel` (status checks; no secret values) |
+| `/api/mcp/bookstack` | BookStack read and write tools that use each caller's stored API token |
 
 Each endpoint also serves `/api/mcp/<name>/protected-resource`, which describes the Keycloak authorization server.
 
