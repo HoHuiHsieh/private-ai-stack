@@ -31,6 +31,9 @@ Only nginx publishes ports (80 and 443). Every other service is reachable only o
 - `.env.example`: shared settings template. Copy it to `.env`.
 - `env/`: per-service settings. Each `env/.env.<service>.example` is a template. `env/.env.dev` is
   the tracked dev override.
+- `models.json.example`: tiered model configuration template showing hosted and local sources for LLM,
+  VLM, embedding, and audio workloads. Copy it to `services/<name>/models.json` and keep only the
+  categories, tiers, and providers that service uses.
 - `agent-service/`: Next.js app (App Router, MUI, LangGraph).
 - `services/`: sub-projects (`bookstack`, `docling`, `line`, `vllm-embedding`, `whisper`), each with its
   own README.
@@ -89,6 +92,19 @@ service changes there first, then commit the updated submodule revision in the r
   `${VAR}` hostname interpolation.
 - **Changing a setting** means editing the env file and running `./start.sh` again. Compose
   recreates the containers whose configuration changed.
+
+### Model configuration example
+
+`models.json.example` contains no secret values. Provider credentials are referenced by environment
+variable name through `apiKeyEnv`; their values belong in the service env file.
+
+```sh
+cp models.json.example services/<name>/models.json
+```
+
+Before using the copied file, replace the `REPLACE_WITH_*` model IDs, remove unused sources and categories,
+and verify every model ID against its provider or local `/v1/models` endpoint. Services mount this file
+read-only at `/app/config/models.json` and validate it at startup.
 
 ## Development
 

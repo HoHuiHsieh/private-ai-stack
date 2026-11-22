@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "sources": {
+    "openai": {
+      "type": "openai",
+      "baseUrl": "https://api.openai.com/v1",
+      "apiKeyEnv": "OPENAI_API_KEY"
+    },
+    "anthropic": {
+      "type": "anthropic",
+      "baseUrl": "https://api.anthropic.com",
+      "apiKeyEnv": "ANTHROPIC_API_KEY"
+    },
+    "local-ollama": {
+      "type": "ollama",
+      "baseUrl": "http://ollama:11434"
+    },
+    "nvidia-sync-model-launcher": {
+      "type": "openai-compatible",
+      "baseUrl": "http://host.docker.internal:8000/v1",
+      "apiKeyEnv": "LLM_API_KEY"
+    },
+    "services/vllm-embedding": {
+      "type": "openai-compatible",
+      "baseUrl": "http://vllm-embedding:8000/v1"
+    },
+    "services/whisper": {
+      "type": "openai-compatible",
+      "baseUrl": "http://whisper:8000/v1"
+    }
+  },
+  "models": {
+    "llm": {
+      "tiers": {
+        "fast": {
+          "source": "nvidia-sync-model-launcher",
+          "model": "nvidia/Qwen3.8-27B-NVFP4"
+        },
+        "standard": {
+          "source": "anthropic",
+          "model": "REPLACE_WITH_ANTHROPIC_MODEL_ID"
+        },
+        "premium": {
+          "source": "openai",
+          "model": "REPLACE_WITH_OPENAI_MODEL_ID"
+        }
+      }
+    },
+    "vlm": {
+      "tiers": {
+        "standard": {
+          "source": "openai",
+          "model": "REPLACE_WITH_VISION_MODEL_ID"
+        }
+      }
+    },
+    "embedding": {
+      "tiers": {
+        "standard": {
+          "source": "services/vllm-embedding",
+          "model": "Qwen/Qwen3-Embedding-0.6B",
+          "dimensions": 1024
+        }
+      }
+    },
+    "audio": {
+      "tiers": {
+        "transcription": {
+          "source": "services/whisper",
+          "model": "Systran/faster-whisper-small",
+          "task": "transcription"
+        }
+      }
+    }
+  }
+}

@@ -23,4 +23,5 @@ npm-debug.log*
 .idea/
 *.swp
 
-# Service repositories are registered as Git submodules under services/<name>/
+# Model configuration file
+models.json
