@@ -9,9 +9,9 @@
       "Bash(docker compose ps *)",
       "Bash(./start.sh dev)",
       "Bash(curl -s https://app.*/api/health)",
-      "Read(./env/**)",
-      "Edit(./env/**)",
-      "Write(./env/**)"
+      "Read(./**/env/**)",
+      "Edit(./**/env/**)",
+      "Write(./**/env/**)"
     ],
     "ask": [
       "Bash(start.sh *)",

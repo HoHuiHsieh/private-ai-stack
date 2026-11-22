@@ -11,14 +11,27 @@ five public hostnames.
 `doc/QUICKSTART.md` is the source of truth for the env file values (sections 3 to 8). Use its tables
 and do not copy them here. This skill adds the host setup, the safety rules, and the order of work.
 
+## Layout
+
+The stack has two parts:
+
+- **Root stack** (`docker-compose.yml`, started by `./start.sh`): `certs`, `pgvector`, `keycloak`,
+  `open-webui`, `agent-service`, `open-terminal`, `nginx`. It creates the external `backend` network.
+- **Service repos** (`services/<name>/`, each a separate git repo, started by `./start.sh prod <name>`):
+  `bookstack` (with `mariadb` and `bookstack-mcp`), `docling` (with `docling-mcp`), `line` (with `ngrok`),
+  `vllm-embedding`, and `whisper`. Each has its own `env/` directory. Start them only after the root
+  stack is up, because they join its `backend` network.
+
+Ollama is not in any compose file now. Do not ask for Ollama values or wait for an `ollama-pull` service.
+
 ## Ground rules
 
 - **Confirm the target first.** Get a yes on the host (hostname or IP), the distro, and the list of
   system changes: packages, Docker, the NVIDIA toolkit, firewall rules, and the `docker` group. Do not
   run a `sudo` command before that yes.
-- **Do not read secrets.** Never open `.env` or `env/.env.*` except the `*.example` templates and
-  `env/.env.dev`. Never print a secret value. Write generated values straight into the files (step 6),
-  and show only variable names.
+- **Do not read secrets.** Never open `.env` or any `env/.env.*` (root or under `services/*/env/`)
+  except the `*.example` templates and `env/.env.dev`. Never print a secret value. Write generated values
+  straight into the files (step 6), and show only variable names.
 - **Do not change the stack's shape.** Do not add `ports:` entries, services, or literal values to the
   compose files. Config goes in env files. Do not add services without approval.
 - **Ask before anything destructive.** Do not run `docker compose down -v`, `docker system prune`, or
@@ -68,7 +81,8 @@ Adding the user to the `docker` group takes effect at the next login. Until then
 
 ## Step 3: GPU support
 
-Ollama, Docling, and Whisper reserve NVIDIA GPUs. Do this step only when `nvidia-smi` works.
+Docling, Whisper, and vLLM embedding reserve NVIDIA GPUs (`services/docling`, `services/whisper`,
+`services/vllm-embedding`). Do this step only when `nvidia-smi` works.
 
 Install the NVIDIA Container Toolkit from NVIDIA's apt repository, and configure the Docker runtime:
 
@@ -83,8 +97,9 @@ sudo systemctl restart docker
 docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ```
 
-If there is no GPU, stop. The GPU services in `docker-compose.yml` will fail to start. Do not edit the
-compose file to remove them without the user's approval. Ask the user how to proceed.
+If there is no GPU, stop. The GPU services in `services/*/docker-compose.yml` will fail to start. Do not
+edit those compose files to remove the reservations without the user's approval. Ask the user how to
+proceed. Services without a GPU (for example `agent-service`, `bookstack`, `line`) are not affected.
 
 ## Step 4: Firewall (ask first)
 
@@ -104,21 +119,26 @@ git clone <repository-url> private-ai-stack
 cd private-ai-stack
 ```
 
-Do not change the git identity.
+Service repos under `services/` are separate git repositories. Clone or copy each one the user wants, and
+check that each `services/<name>/` directory exists before you start it. Do not change the git identity.
 
 ## Step 6: Create and fill the env files
 
-Follow `doc/QUICKSTART.md` section 3:
+Follow `doc/QUICKSTART.md` section 3 for the root stack:
 
 1. **Copy the templates** with the command in QUICKSTART section 3. Do not copy `env/.env.dev`.
+   For each service, copy its `env/.env.<name>.example` to `env/.env.<name>` in that service's directory,
+   if the real file does not exist. A service with its own deploy skill (for example
+   `services/whisper/.claude/skills/deploy-bare-metal/SKILL.md`) takes over its env values from there.
 2. **Settle the hostnames first.** Ask whether to use sslip.io or the user's own DNS. For sslip.io, read
    the server's LAN IP (`hostname -I`) and propose `<name>.<IP with dashes>.sslip.io` for the five names.
    Get the user to confirm the IP their browser uses. For your own DNS, ask for the five names.
    Then collect the "You" values in one batch. Ask for: `KC_BOOTSTRAP_ADMIN_USERNAME`,
    `OAUTH_ALLOWED_ROLES`, `OAUTH_ADMIN_ROLES`, the LLM endpoint (`OPENAI_API_BASE_URL` / `LLM_BASE_URL`),
-   `LLM_MODEL`, `OLLAMA_EMBED_MODEL`, and whether to set `NGROK_AUTHTOKEN`. The NCBI contact email is not
-   an env value. The user enters it later through the NCBI MCP form (`set_ncbi_contact_email`). Ask the user
-   to enter their own API keys (`OPENAI_API_KEY`, `LLM_API_KEY`, `NGROK_AUTHTOKEN`) in the file, not in chat.
+   `LLM_MODEL`, and whether to use LINE (LINE's `services/line/env/.env.ngrok` takes `NGROK_AUTHTOKEN`).
+   The NCBI contact email is not an env value. The user enters it later through the NCBI MCP form
+   (`set_ncbi_contact_email`). Ask the user to enter their own API keys (`OPENAI_API_KEY`, `LLM_API_KEY`,
+   `NGROK_AUTHTOKEN`) in the file, not in chat.
    On a DGX Spark, the LLM comes from NVIDIA Sync Model Launcher. Ask the user to confirm the model is
    running with network access set to LAN (not Localhost), and to copy the endpoint and model ID from Sync.
    Ask the user to confirm that the five hostnames resolve to this host (QUICKSTART section 4). Do this
@@ -135,36 +155,57 @@ Follow `doc/QUICKSTART.md` section 3:
    `APP_KEY`. Make `SECRETS_ENCRYPTION_KEY` 64 characters or more. Where QUICKSTART says "Same as", set
    the second variable to the same value. Keep one generated value in a shell variable, then write it to
    each file. Do not echo it.
-4. **Check which values are still empty, by name only:**
+4. **Check which values are still empty, by name only.** Include the service env files:
 
    ```sh
-   grep -HE '^[A-Z_0-9]+=$' .env $(ls env/.env.* | grep -v example | grep -v '\.dev$')
+   grep -HE '^[A-Z_0-9]+=$' .env $(ls env/.env.* services/*/env/.env.* 2>/dev/null | grep -v example | grep -v '\.dev$')
    ```
 
    Every line this prints must be a "You" value that the user has not supplied yet. Do not print the
-   other lines. The `certs` and `ngrok` entries are optional.
+   other lines. The `certs` and `NGROK_AUTHTOKEN` entries are optional. The stack starts without them.
 
 Also in this step, check the `Asia/Taipei` timezone, and check that `OPEN_WEBUI_URL` points to
 `http://open-webui:3000`.
 
 ## Step 7: Start the stack
 
+Start the root stack first. It creates the `backend` network that the services need:
+
 ```sh
 ./start.sh
 docker compose ps
 ```
 
-The first run takes a long time. It builds `agent-service`, pulls images, and downloads the Ollama
-embedding model. Watch the services that are not healthy:
+Then start each service the user confirmed, one at a time. Ask which ones to run. Any service the user
+skips stays down, and its hostname (for example BookStack or Docling) will not work through nginx:
 
 ```sh
-docker compose logs --tail=100 <service>
+./start.sh prod bookstack
+./start.sh prod docling
+./start.sh prod line
+./start.sh prod vllm-embedding
+./start.sh prod whisper
 ```
 
-Fix the cause, then run `./start.sh` again. Compose recreates only the containers whose config changed.
-Use the troubleshooting table in QUICKSTART.
+Check each started service with its own compose file:
 
-`certs` and `ollama-pull` are one-shot services and should exit with code 0. `ngrok` exits without an
+```sh
+docker compose --env-file .env -f services/<name>/docker-compose.yml ps
+```
+
+The first run takes a long time. It builds `agent-service`, pulls images, and downloads the embedding model
+in `vllm-embedding` on start. Whisper downloads its speech model on the first request, not at start.
+Watch the services that are not healthy:
+
+```sh
+docker compose logs --tail=100 <service>                                                  # root stack
+docker compose --env-file .env -f services/<name>/docker-compose.yml logs --tail=100 <service>   # a service repo
+```
+
+Fix the cause, then run the same `./start.sh` command again. Compose recreates only the containers whose
+config changed. Use the troubleshooting table in QUICKSTART.
+
+`certs` is a one-shot service and should exit with code 0. `ngrok` (in `services/line`) exits without an
 authtoken, and that is fine.
 
 ## Step 8: Verify
@@ -176,8 +217,11 @@ curl -sk -o /dev/null -w '%{http_code}\n' "https://$AUTH_HOST/realms/ai-stack/.w
 ```
 
 Check the other four hostnames the same way. Expect `200`, or a redirect to the sign-in page. Report the
-actual codes. Do not assume them. Also confirm that every service is `running` or `healthy` in
-`docker compose ps`.
+actual codes. Do not assume them. The BookStack and Docling hostnames only work when those services are
+running. If the user skipped one, say so instead of reporting a failure.
+
+Also confirm that every started service is `running` or `healthy` with `docker compose ps`, for the root
+stack and for each service repo from Step 7.
 
 Then hand off to the user for the steps that need a browser: create the Keycloak user (QUICKSTART
 section 7) and test the LLM endpoint from Open WebUI.
@@ -192,11 +236,12 @@ item below in this session. Approval for an earlier deployment does not carry ov
    person, **ID** field). The user must have created that Keycloak user first (QUICKSTART section 7).
 2. **Confirm before running.** Show the user the email, display name, and the Keycloak ID, and say
    that the command grants full BookStack admin rights. Wait for a yes.
-3. **Run the command from the repo root.** Follow `doc/bookstack-admin-setup.md` section 2. Discard
-   stdout, because the command may print a generated password that nobody needs:
+3. **Run the command from the repo root.** BookStack is a service repo, so pass its compose file.
+   Follow `doc/bookstack-admin-setup.md` section 2. Discard stdout, because the command may print a
+   generated password that nobody needs:
 
    ```sh
-   docker compose exec bookstack php artisan bookstack:create-admin \
+   docker compose -f services/bookstack/docker-compose.yml exec bookstack php artisan bookstack:create-admin \
      --email="<email>" --name="<display name>" --external-auth-id="<keycloak-user-id>" \
      --generate-password --no-interaction >/dev/null
    ```
@@ -209,21 +254,26 @@ item below in this session. Approval for an earlier deployment does not carry ov
 ## Step 9: Bare-metal operations
 
 - **Start on boot.** Step 2 enables Docker. Every service has `restart: unless-stopped`, so the stack
-  comes back after a reboot. Offer a reboot test, and run it only with the user's approval.
-- **Back up.** The data lives in Docker volumes prefixed with `private-ai-stack_`: `pgdata`,
-  `mariadb_data`, `openwebui_data`, `bookstack_config`, `ollama_data`, and `whisper_models`. Also back up
-  `.env`, `env/.env.*`, and `certs/`. Losing `SECRETS_ENCRYPTION_KEY` makes the stored secrets unreadable.
+  comes back after a reboot. Offer a reboot test, and run it only with the user's approval. After a
+  reboot, the root stack must come up before the services.
+- **Back up.** The data lives in Docker volumes. The root stack's volumes are `pgdata`, `openwebui_data`,
+  and `openterminal_data`, prefixed with `private-ai-stack_`. The service volumes are `mariadb_data` and
+  `bookstack_config` (BookStack), `hf_cache` (vLLM embedding), and `whisper_models` (Whisper, prefixed with
+  `private-ai-stack_`). Run `docker volume ls` to get the exact names. Service volumes can carry a different
+  project prefix. Also back up `.env`, `env/.env.*`, `services/*/env/.env.*`, and `certs/`. Losing
+  `SECRETS_ENCRYPTION_KEY` makes the stored secrets unreadable.
 - **Keep the bootstrap admin password** (`KC_BOOTSTRAP_ADMIN_PASSWORD`) in the user's password manager,
   not on the server or in chat.
 
 ## Done when
 
-- `docker compose ps` shows every long-running service `running` or `healthy`, and the one-shot services
-  exited with code 0.
-- All five hostnames return the expected responses.
+- `docker compose ps` for the root stack, and for each started service, shows every long-running service
+  `running` or `healthy`, and the one-shot services exited with code 0.
+- All five hostnames return the expected responses. A hostname for a service the user skipped is reported
+  as skipped.
 - The user has been told which values they still need to set, and which steps are theirs (Keycloak
   users, LINE webhook). The BookStack admin is done only if the user confirmed step 8b, and the exit
   code was reported.
 
-End with a short report: what was installed, which values the agent filled, which values the user set,
-and what is left.
+End with a short report: what was installed, which services were started, which values the agent filled,
+which values the user set, and what is left.

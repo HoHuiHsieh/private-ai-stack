@@ -1,6 +1,6 @@
 ---
 name: implement-service
-description: Scaffold a new service with its own git repo under services/<name>/, prod and dev compose files, and a models.json that configures tiered LLM, VLM, embedding and audio models from several sources (OpenAI, Anthropic, Ollama, vLLM, ...). Use when asked to implement, add, or scaffold a service that should run via ./start.sh prod|dev <service>.
+description: Scaffold a new service with its own git repo under services/<name>/, prod and dev compose files, and a models.json that configures tiered LLM, VLM, embedding and audio models from several sources (OpenAI, Anthropic, Ollama, vLLM, ...). For a frontend, add an application card to the agent-service portal. Use when asked to implement, add, or scaffold a service that should run via ./start.sh prod|dev <service>.
 ---
 
 # Implement a service in its own repo
@@ -36,7 +36,8 @@ Take these from the user. If one is missing, ask. Do not guess secrets or hostna
 - **Language**: default to TypeScript on Node to match `agent-service`, unless the user says otherwise.
 - **Models it needs**: which of `llm`, `vlm`, `embedding`, `audio` it uses, and which sources (see the source table below).
 - **Public exposure**: default is none (reachable only on the `backend` network). Adding an nginx route changes root `nginx/` and `.env`, so propose it and wait for approval.
-- **Scheduling**: does it run anything later or on a repeat (reminders, delayed jobs, periodic syncs)? If yes, Step 6 gives it a database table and a worker, the same design as agent-service.
+- **Frontend**: whether the service has a browser UI or dashboard. If it does, it must get an application card on the agent-service portal (`/portal`) and a public URL.
+- **Scheduling**: does it run anything later or on a repeat (reminders, delayed jobs, periodic syncs)? If yes, Step 7 gives it a database table and a worker, the same design as agent-service.
 - **Access control**: does it need to know who the caller is, or limit what they can do? If yes, which roles may use it (for example `<name>-user` and `<name>-admin`), and does it have a browser login or only an API that other clients call with a bearer token? Step 5 covers the Keycloak setup. A service that serves users must not be left open.
 
 **Approval gate:** creating files is fine. Before the first `./start.sh ... <name>` that starts containers, confirm with the user. Per the project's memory rule, do not add or start containers the user has not approved.
@@ -273,13 +274,73 @@ Realm import runs only when Keycloak starts on an empty database. On a running s
 - Get a token for a user with the role. Expect success.
 - Do not print the tokens. Check the status code only.
 
-## Step 6: Scheduled tasks (when the service schedules work)
+## Step 6: Agent-service portal card (for a service with a frontend)
+
+Every user-facing frontend implemented as a separate service must appear as an application card on the agent-service portal at `/portal`. This does not apply to API-only services, workers, or MCP-only services.
+
+### 6a. Determine the public application URL
+
+- Ask the user to confirm whether the frontend should be public and to provide or confirm its public URL.
+- Add the URL as `<NAME>_PUBLIC_URL` to root `.env.example`, and to `.env` only with the user's value.
+- If the service is served under `APP_PUBLIC_URL` instead of a separate hostname, use that existing URL plus the nginx path, as BookStack and Docling do. Do not invent a host or path.
+- Add nginx routing in the root `nginx/` config only after approval. No frontend should be exposed through an undeclared or unapproved route.
+- The card must disappear cleanly when `<NAME>_PUBLIC_URL` is unset; do not show a broken link.
+
+### 6b. Add the portal host card
+
+Update `agent-service/lib/portal/links.ts`:
+
+```ts
+const candidates = [
+  // existing cards
+  { ...t.hosts.<name>, href: publicUrl("<NAME>_PUBLIC_URL") },
+];
+```
+
+For a frontend served under the app host, use the existing `appUrl()` helper and the approved nginx path instead:
+
+```ts
+{ ...t.hosts.<name>, href: app ? `${app}/<name>/` : undefined },
+```
+
+Update `agent-service/lib/i18n/messages.ts` with the card title and description in both `en` and `zh-TW`:
+
+```ts
+hosts: {
+  // existing hosts
+  <name>: { title: "<Application title>", description: "<Short user-facing description.>" },
+}
+```
+
+Keep the locale keys identical. TypeScript must compile if a key is missing in either locale.
+
+### 6c. Verify
+
+- Open `https://app.<host>/portal` while signed in.
+- Confirm the card title, description, and link are correct.
+- Confirm clicking the card reaches the frontend.
+- Unset or omit `<NAME>_PUBLIC_URL` in a dev check and confirm the card is hidden.
+- In both English and Traditional Chinese, confirm the card text renders correctly.
+- Do not add the card for an API-only or MCP-only service.
+
+### 6d. Root file changes
+
+For a frontend card, changes to these root files are part of the implementation:
+
+- `.env.example`: add `<NAME>_PUBLIC_URL` if it is a separate public URL.
+- `agent-service/lib/portal/links.ts`
+- `agent-service/lib/i18n/messages.ts`
+- `nginx/` and public URL configuration, only when the user approved the route.
+
+Never read or print `.env`. Stage these root files by name if and only if they were changed.
+
+## Step 7: Scheduled tasks (when the service schedules work)
 
 Do this step when the service must run something later or on a repeat: reminders, a delayed job, a periodic sync. A request that runs now, with no delay, needs none of it.
 
 Scheduled work must survive a restart, so it lives in a database table, not in memory. agent-service already does this with `scheduled_reminders` (`agent-service/lib/scheduler/store.ts`, worker in `lib/scheduler/worker.ts`). Follow the same design.
 
-### 6a. Table
+### 7a. Table
 
 - Use one shared table, `scheduled_tasks`, for every service's scheduled work. Do not create a table per service. The shared pgvector database (the one `AGENT_DATABASE_URL` points at) holds it, so there is one place for backups, access, and the due-task query.
 - Each row names the service that owns it in a `service` column (the service's `<name>`). Every query filters by `service` as well as `owner`, so one service never claims another service's tasks.
@@ -306,7 +367,7 @@ Scheduled work must survive a restart, so it lives in a database table, not in m
   Add a column for each piece of delivery context a service needs (for example, `chat_id` or `reply_to`), with `ADD COLUMN IF NOT EXISTS`. Columns that only one service uses are fine to add; keep them nullable so other services' rows stay valid.
 - agent-service's `scheduled_reminders` table is a separate table from this one. Moving it into `scheduled_tasks` is a separate change, and it needs the user's approval.
 
-### 6b. Status flow
+### 7b. Status flow
 
 - `pending` (waiting), `firing` (claimed by the worker), `done`, `failed` (with `last_error`), `cancelled` (by its owner).
 - Claim due rows with `SELECT ... WHERE status = 'pending' AND run_at <= now() ORDER BY run_at LIMIT $n FOR UPDATE SKIP LOCKED`, then set `firing` and `claimed_at` in the same transaction. SKIP LOCKED keeps two workers from taking the same row.
@@ -314,27 +375,27 @@ Scheduled work must survive a restart, so it lives in a database table, not in m
 - Transient errors (service down, network, 5xx) set the row back to `pending`. Permanent errors (for example, the target was deleted) set `failed` with `last_error`.
 - If a side effect has already happened (a model answer was saved, a message was sent), do not release the row. Record the outcome and mark it done. A retry would repeat the effect. agent-service does this for the LINE push.
 
-### 6c. Ownership
+### 7c. Ownership
 
 - Every owner-facing query filters by `owner` (taken from the verified token's `sub`, Step 5) and by `service`. Never take the owner from the request body.
 - An owner can list and cancel only their own rows. Cancel is `UPDATE ... SET status = 'cancelled' WHERE id = $1 AND owner = $2 AND status = 'pending'`.
 - Cap how many pending tasks one owner can queue (agent-service counts pending rows per owner before insert).
 
-### 6d. Worker
+### 7d. Worker
 
 - Run the tick in the service process with `node-cron` (every 30 seconds, as agent-service does), started once per process. Guard against hot reloads with a `globalThis` flag.
 - `noOverlap: true` on the cron task, so a slow tick does not stack.
 - The assumption is a single replica. If the service ever runs more than one, `SKIP LOCKED` keeps the claims safe, but stale-claim handling still needs care.
 - Log skipped ticks at most once per interval, so a missing config does not flood the logs.
 
-### 6e. Verify
+### 7e. Verify
 
 - Schedule a task a few seconds ahead. Check that the row goes `pending`, then `firing`, then `done` (or `failed` with a reason).
 - Cancel a pending task as its owner, then check that the worker skips it.
 - Restart the service while a task is pending. It must still run after the restart.
 - Try to read or cancel another owner's task. Expect no result.
 
-## Step 7: Dockerfile
+## Step 8: Dockerfile
 
 Two targets, the same shape as `agent-service/Dockerfile`:
 
@@ -345,13 +406,13 @@ Keep `node_modules` inside the container. The dev override uses a named volume f
 
 Do not run `npm install` on the host. It creates a second `node_modules` that the container does not use.
 
-## Step 8: Env files
+## Step 9: Env files
 
 - `env/.env.<name>.example`: every variable the service reads, with placeholder values and a comment for each. Keep it tracked.
 - `env/.env.dev`: only non-secret dev overrides, such as `LOG_LEVEL=debug`. Keep it tracked.
 - `env/.env.<name>`: real values. The user creates it. Claude must not read or print it (see CLAUDE.md). Reference variable names only, and check them against the `.example` file.
 
-## Step 9: Start and verify
+## Step 10: Start and verify
 
 1. Check that the root stack is running (`./start.sh prod` first). The external `backend` network must exist.
 2. Confirm the approval gate in Step 1 is met.
@@ -363,10 +424,11 @@ Do not run `npm install` on the host. It creates a second `node_modules` that th
 6. For each tier the service uses, make one small request to confirm the model answers. Use `exec` inside the container so nothing leaves the stack unexpectedly.
 7. Tests and type-checks run in the container: `docker compose ... exec <name> npm test` and `npx tsc --noEmit`.
 8. If the service has access control (Step 5), run the 5f checks: no token gets 401, a token without the role gets 403, and a token with the role succeeds.
+9. If the service has a frontend (Step 6), open `/portal`, confirm the application card is present and links to the correct public URL, and verify English and Traditional Chinese text.
 
 If the stack or a required key is not available here, do not claim the service works. Say which checks ran and which did not.
 
-## Step 10: Commit (only on success, and only when the user asks)
+## Step 11: Commit (only on success, and only when the user asks)
 
 Commit in the service repo, not the root repo, unless the root changes (`start.sh`, root `.gitignore`) are also part of the request.
 
@@ -385,6 +447,7 @@ When the service is first set up, these root files change. Keep them in one comm
 - `.gitignore`: ignores `services/*/`. Already done.
 - `keycloak/realm.json` and `env/.env.keycloak.example` (Step 5), when the service has access control. These are root files, so stage them in a root commit, separate from the service repo's commit. Stage only the lines you changed.
 - An nginx route, when the service has a public URL. This needs the user's approval, the same as the rest of the root.
+- The application portal card (Step 6), for a service with a frontend: `.env.example`, `agent-service/lib/portal/links.ts`, and `agent-service/lib/i18n/messages.ts`, plus any approved nginx changes.
 
 Nothing else in the root changes unless the user approves it. Do not edit root `docker-compose*.yml` to add a service. A service stays in its own compose file.
 
@@ -397,6 +460,7 @@ Nothing else in the root changes unless the user approves it. Do not edit root `
 - Don't restart containers for code changes in dev. Hot reload picks them up. Restart only after installing a package, or after changing `models.json` or env values.
 - Don't leave a user-facing service without an access check. Verify the token and the role on every route, and default to deny (Step 5).
 - Don't write Keycloak client secrets into `realm.json` or any file in git. Use the `${...}` placeholder and the env file.
-- Don't keep scheduled tasks only in memory. They must be in a table so a restart does not lose them (Step 6).
+- Don't keep scheduled tasks only in memory. They must be in a table so a restart does not lose them (Step 7).
+- Don't omit the `/portal` application card for a user-facing frontend. API-only and MCP-only services do not get a card.
 - Don't take a task's owner from the request body. Use the verified token's `sub`, and filter every owner query by it.
 - Don't commit or push without the user asking.
