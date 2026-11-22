@@ -61,7 +61,7 @@ Tell the user the list of values filled in and the ones still needed, before you
      [mcp-open-webui-setup.md](doc/mcp-open-webui-setup.md).
    - Confirm **Connections** verifies and that the RAG embedding model works by uploading a small PDF.
 4. **BookStack admins:** see [ADMIN_SETUP.md](services/bookstack/ADMIN_SETUP.md).
-5. **LINE (optional):** see section below.
+5. **LINE (optional):** see [LINE bot setup](services/line/SETUP.md) for ngrok, webhook, credential, and verification instructions.
 
 ### Verify
 
@@ -72,10 +72,6 @@ Tell the user the list of values filled in and the ones still needed, before you
 | `https://<APP_HOST>` | agent-service portal |
 | `https://<APP_HOST>/bookstack/` | BookStack with a Keycloak button |
 | `https://<APP_HOST>/docling/` | Docling Serve |
-
-## Optional: LINE bot (you)
-
-See [LINE bot setup](services/line/SETUP.md) for ngrok, webhook, credential, and verification instructions.
 
 ## Troubleshooting
 
