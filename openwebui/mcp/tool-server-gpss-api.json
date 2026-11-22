@@ -10,7 +10,7 @@
         "info": {
             "id": "gpss-api",
             "name": "GPSS Taiwan patent search",
-            "description": "GPSS is the patent search API that Taiwan's Intellectual Property Office (TIPO), You can search by publication or application number, applicant, inventor, IPC class, title, abstract, and date ranges.",
+            "description": "GPSS is the patent search API of Taiwan's Intellectual Property Office (TIPO). You can search by publication or application number, applicant, inventor, IPC class, title, abstract, and date ranges.",
             "oauth_resource_parameter": "auto"
         }
     }

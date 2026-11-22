@@ -10,7 +10,7 @@
         "info": {
             "id": "ncbi-paper-search",
             "name": "NCBI Paper Search",
-            "description": "Search PubMed and read biomedical papers, it's useful for: literature searches, reading abstracts and get citation details.",
+            "description": "Search PubMed and read biomedical papers. Useful for literature searches, reading abstracts, and getting citation details.",
             "oauth_resource_parameter": "auto"
         }
     }

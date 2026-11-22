@@ -10,7 +10,7 @@
         "info": {
             "id": "docling",
             "name": "docling",
-            "description": "Docling turn a document at a URL into Markdown text that the model can read. ",
+            "description": "Docling converts a document at a URL into Markdown text that the model can read. Large documents run as background tasks, checked with the status and result tools.",
             "oauth_resource_parameter": "auto"
         }
     }

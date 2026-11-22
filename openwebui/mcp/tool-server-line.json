@@ -10,7 +10,7 @@
         "info": {
             "id": "line",
             "name": "LINE bridge checks",
-            "description": "Check the LINE Messaging API bridge: configuration presence (no secret values), LINE API and webhook status, and the ngrok tunnel and Open WebUI reachability.",
+            "description": "Check the LINE Messaging API bridge: configuration presence (no secret values), LINE API and webhook status, the ngrok tunnel, and Open WebUI reachability. The bot owner can also store the LINE credentials and the reply profile.",
             "oauth_resource_parameter": "auto"
         }
     }

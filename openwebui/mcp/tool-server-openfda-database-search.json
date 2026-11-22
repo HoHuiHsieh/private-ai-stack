@@ -10,7 +10,7 @@
         "info": {
             "id": "openfda-database-search",
             "name": "OpenFDA Database Search",
-            "description": "OpenFDA is the U.S. Food and Drug Administration's public database of medical device regulatory data, it covers: Adverse events, Recalls and enforcement actions, Approvals and clearances, Classification, Registration and listing and UDI.",
+            "description": "OpenFDA is the U.S. Food and Drug Administration's public database of medical device regulatory data. It covers adverse events, recalls and enforcement actions, approvals and clearances, classification, registration and listing, and UDI.",
             "oauth_resource_parameter": "auto"
         }
     }
