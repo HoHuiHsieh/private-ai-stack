@@ -22,3 +22,6 @@ npm-debug.log*
 .DS_Store
 .idea/
 *.swp
+
+# Service repos under services/<name>/ each have their own git history
+services/*/
