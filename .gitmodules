@@ -1,0 +1,15 @@
+[submodule "services/bookstack"]
+	path = services/bookstack
+	url = https://github.com/HoHuiHsieh/private-ai-stack-bookstack.git
+[submodule "services/docling"]
+	path = services/docling
+	url = https://github.com/HoHuiHsieh/private-ai-stack-docling.git
+[submodule "services/line"]
+	path = services/line
+	url = https://github.com/HoHuiHsieh/private-ai-stack-line.git
+[submodule "services/vllm-embedding"]
+	path = services/vllm-embedding
+	url = https://github.com/HoHuiHsieh/private-ai-stack-vllm-embedding.git
+[submodule "services/whisper"]
+	path = services/whisper
+	url = https://github.com/HoHuiHsieh/private-ai-stack-whisper.git

@@ -36,7 +36,7 @@ Only nginx publishes ports (80 and 443). Every other service is reachable only o
   own README.
 - `nginx/`, `keycloak/`, `postgres/`, `openwebui/`, `certs/`: supporting config.
 - `QUICKSTART.md`: first deployment guide.
-- `doc/`: documentation. The operator guides are [BookStack admin setup](doc/bookstack-admin-setup.md) and
+- `doc/`: documentation. The operator guide for BookStack is [ADMIN_SETUP.md](services/bookstack/ADMIN_SETUP.md);
   [Open WebUI MCP setup](doc/mcp-open-webui-setup.md).
 
 ## Quick start
@@ -44,6 +44,8 @@ Only nginx publishes ports (80 and 443). Every other service is reachable only o
 For a first deployment, follow **[QUICKSTART.md](QUICKSTART.md)**. In short:
 
 ```sh
+git clone --recurse-submodules https://github.com/HoHuiHsieh/private-ai-stack.git
+cd private-ai-stack
 cp .env.example .env                      # then fill in the values
 for f in env/.env.*.example; do cp "$f" "env/$(basename "$f" .example)"; done
 # edit each env/.env.<service> and replace the placeholders
@@ -61,6 +63,22 @@ Start a sub-project on its own (after the root stack is up):
 Each `services/<name>/` has a `docker-compose.yml` (and `docker-compose.dev.yml` where needed). Start one with
 `./start.sh [prod|dev] <name>`. See each sub-project's README for its containers, env files, and verification
 steps.
+
+The service directories are Git submodules, so a normal checkout must initialize them:
+
+```sh
+git submodule update --init --recursive
+```
+
+After pulling the root repository, update the pinned service revisions with:
+
+```sh
+git pull --recurse-submodules
+git submodule update --init --recursive
+```
+
+For development inside a service, enter `services/<name>/` and work in that repository normally. Commit and push
+service changes there first, then commit the updated submodule revision in the root repository.
 
 ## Configuration rules
 
@@ -88,5 +106,5 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f agent-ser
 ## Further reading
 
 - [QUICKSTART.md](QUICKSTART.md): first deployment, verification, and troubleshooting.
-- [doc/bookstack-admin-setup.md](doc/bookstack-admin-setup.md): create BookStack admins.
+- [services/bookstack/ADMIN_SETUP.md](services/bookstack/ADMIN_SETUP.md): create BookStack admins.
 - [doc/mcp-open-webui-setup.md](doc/mcp-open-webui-setup.md): connect Open WebUI to the MCP endpoints.

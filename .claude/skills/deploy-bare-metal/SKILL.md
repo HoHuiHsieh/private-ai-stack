@@ -82,11 +82,13 @@ If `ufw` is active, with approval only: `sudo ufw allow 80/tcp` and `sudo ufw al
 ## Step 5: Get the code
 
 ```sh
-git clone <repository-url> private-ai-stack && cd private-ai-stack
+git clone --recurse-submodules https://github.com/HoHuiHsieh/private-ai-stack.git
+cd private-ai-stack
 ```
 
-Clone or copy each service repo the user wants under `services/`, and confirm each directory exists before starting
-it. Do not change the git identity.
+Service repos under `services/` are registered as Git submodules. After an existing root checkout is
+pulled, run `git submodule update --init --recursive`. Confirm each service the user wants exists before
+starting it. Do not change the git identity.
 
 ## Step 6: Create and fill the env files
 
@@ -215,7 +217,7 @@ This is a privilege change. Do it only after the user confirms each item in this
 1. Collect the admin's email, display name, and Keycloak user ID (the **ai-stack** realm, **Users**, the person's **ID**).
    The user must have created that Keycloak user first.
 2. Show the email, name, and ID, and say the command grants full BookStack admin rights. Wait for a yes.
-3. Run from the repo root. Follow `doc/bookstack-admin-setup.md` section 2. Discard stdout, since it may print a password:
+3. Run from the repo root. Follow `services/bookstack/ADMIN_SETUP.md` section 2. Discard stdout, since it may print a password:
 
    ```sh
    docker compose -f services/bookstack/docker-compose.yml exec bookstack php artisan bookstack:create-admin \

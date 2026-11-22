@@ -26,7 +26,10 @@ Use Claude Code (`/deploy-bare-metal`) or GitHub Copilot agent mode with this pr
 
 The agent should:
 
-1. Create `.env` and `env/.env.*` from the `*.example` templates (never copy `env/.env.dev`). Create each
+1. Clone the root repository with `git clone --recurse-submodules
+   https://github.com/HoHuiHsieh/private-ai-stack.git`. For an existing checkout, run
+   `git submodule update --init --recursive` so all `services/<name>/` repositories are present.
+   Create `.env` and `env/.env.*` from the `*.example` templates (never copy `env/.env.dev`). Create each
    sub-project's env files from `services/<name>/env/*.example`.
 2. Generate every secret with `openssl rand -hex 32`, one value per secret. `SECRETS_ENCRYPTION_KEY` must be 32+
    characters (agent-service: 64 hex). Share a value across files only where the templates say "same as".
@@ -57,7 +60,7 @@ Tell the user the list of values filled in and the ones still needed, before you
      `app.192-168-0-107.sslip.io` with your `APP_HOST` (do not commit it). Set client ID and secret per
      [mcp-open-webui-setup.md](doc/mcp-open-webui-setup.md).
    - Confirm **Connections** verifies and that the RAG embedding model works by uploading a small PDF.
-4. **BookStack admins:** see [bookstack-admin-setup.md](doc/bookstack-admin-setup.md).
+4. **BookStack admins:** see [ADMIN_SETUP.md](services/bookstack/ADMIN_SETUP.md).
 5. **LINE (optional):** see section below.
 
 ### Verify
@@ -72,12 +75,7 @@ Tell the user the list of values filled in and the ones still needed, before you
 
 ## Optional: LINE bot (you)
 
-1. Create a LINE Messaging API channel ([guide](https://developers.line.biz/en/docs/messaging-api/)). Note the
-   channel secret and access token.
-2. Get the public URL from `docker compose -f services/line/docker-compose.yml logs ngrok`. Set the LINE webhook
-   to `<that-url>/api/line/webhook`, enable **Use webhook**, and click **Verify**.
-3. In Open WebUI, ask the assistant to call `line_set_credentials` and enter the secret and token in the secure
-   form. The first user to do this becomes the bot owner.
+See [LINE bot setup](services/line/SETUP.md) for ngrok, webhook, credential, and verification instructions.
 
 ## Troubleshooting
 

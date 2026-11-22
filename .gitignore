@@ -23,5 +23,4 @@ npm-debug.log*
 .idea/
 *.swp
 
-# Service repos under services/<name>/ each have their own git history
-services/*/
+# Service repositories are registered as Git submodules under services/<name>/
