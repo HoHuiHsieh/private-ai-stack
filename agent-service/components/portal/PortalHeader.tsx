@@ -129,9 +129,6 @@ export default function PortalHeader({
             <MenuItem component="a" href="/portal/secrets" onClick={handleClose}>
               {t.portal.secrets}
             </MenuItem>
-            <MenuItem component="a" href="/portal/scheduler" onClick={handleClose}>
-              {t.portal.scheduler}
-            </MenuItem>
             <MenuItem component="a" href="/portal/mcp" onClick={handleClose}>
               {t.portal.mcpDocs}
             </MenuItem>

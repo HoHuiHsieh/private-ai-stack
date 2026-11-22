@@ -119,6 +119,45 @@ server {
         try_files $uri =404;
     }
 
+    # LINE MCP runs in services/line (line). Streams SSE, so no buffering.
+    location /api/mcp/line {
+        proxy_pass http://line:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+
+    # Docling MCP runs in services/docling (docling-mcp). Streams SSE, so no buffering.
+    location /api/mcp/docling {
+        proxy_pass http://docling-mcp:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+
+    # BookStack MCP runs in services/bookstack (bookstack-mcp). Streams SSE, so no buffering.
+    location /api/mcp/bookstack {
+        proxy_pass http://bookstack-mcp:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+
     location / {
         proxy_pass http://agent-service:3000;
         proxy_http_version 1.1;

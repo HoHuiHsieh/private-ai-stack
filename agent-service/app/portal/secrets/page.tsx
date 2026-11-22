@@ -48,7 +48,13 @@ export default async function SecretsPage() {
           </Typography>
         </Box>
 
-        <SecretsManager t={t.secrets} locale={locale} initial={secrets} canWritePublic={caller.admin} />
+        <SecretsManager
+          t={t.secrets}
+          locale={locale}
+          initial={secrets}
+          canWritePublic={caller.admin}
+          currentOwner={caller.owner}
+        />
       </Container>
     </Box>
   );

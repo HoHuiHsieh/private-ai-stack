@@ -16,6 +16,10 @@ import { decryptSecret, encryptSecret } from "./crypto";
  *
  * Callers must never return a value to a model or log it. `getSecretMeta` is the
  * safe way to report status.
+ *
+ * Creator: `created_by` is the account that first created the row. Updates change `updated_by`
+ * and the value, never `created_by`. Public secrets are created only by an admin (the API
+ * route enforces this).
  */
 
 /**
@@ -30,15 +34,13 @@ export type SecretMeta = {
   scope: "private" | "public";
   updatedAt: string;
   updatedBy: string;
+  /** Account that created the secret. Set once on insert. */
+  createdBy: string;
 };
 
 let tableReady: Promise<void> | null = null;
 
-/**
- * Creates the table on first use, and migrates the earlier shared layout (one row per
- * service and name) to per-owner rows. A legacy row belongs to whoever last updated it.
- * Safe to call repeatedly.
- */
+/** Creates the table on first use. Safe to call repeatedly. No migration from older layouts. */
 export function ensureSecretsTable(): Promise<void> {
   if (!tableReady) {
     tableReady = query(
@@ -48,22 +50,10 @@ export function ensureSecretsTable(): Promise<void> {
          name       text        NOT NULL,
          ciphertext text        NOT NULL,
          updated_by text        NOT NULL,
+         created_by text        NOT NULL,
          updated_at timestamptz NOT NULL DEFAULT now(),
          PRIMARY KEY (owner, service, name)
-       );
-       ALTER TABLE service_secrets ADD COLUMN IF NOT EXISTS owner text;
-       UPDATE service_secrets SET owner = COALESCE(updated_by, 'legacy') WHERE owner IS NULL;
-       ALTER TABLE service_secrets ALTER COLUMN owner SET NOT NULL;
-       DO $$
-       BEGIN
-         IF NOT EXISTS (
-           SELECT 1 FROM information_schema.table_constraints
-           WHERE table_name = 'service_secrets' AND constraint_name = 'service_secrets_owner_pkey'
-         ) THEN
-           ALTER TABLE service_secrets DROP CONSTRAINT IF EXISTS service_secrets_pkey;
-           ALTER TABLE service_secrets ADD CONSTRAINT service_secrets_owner_pkey PRIMARY KEY (owner, service, name);
-         END IF;
-       END $$;`,
+       );`,
     ).then(
       () => undefined,
       (err) => {
@@ -75,23 +65,32 @@ export function ensureSecretsTable(): Promise<void> {
   return tableReady;
 }
 
-export async function setSecret(owner: string, service: string, name: string, value: string): Promise<void> {
+export async function setSecret(
+  owner: string,
+  service: string,
+  name: string,
+  value: string,
+  createdBy: string = owner,
+): Promise<void> {
   await ensureSecretsTable();
   await query(
-    `INSERT INTO service_secrets (owner, service, name, ciphertext, updated_by, updated_at)
-     VALUES ($1, $2, $3, $4, $1, now())
+    `INSERT INTO service_secrets (owner, service, name, ciphertext, updated_by, created_by, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $5, now())
      ON CONFLICT (owner, service, name)
      DO UPDATE SET ciphertext = EXCLUDED.ciphertext, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-    [owner, service, name, encryptSecret(value)],
+    [owner, service, name, encryptSecret(value), createdBy],
   );
 }
 
-/** Stores a public secret that every user can read when they have no private one. */
+/**
+ * Stores a public secret that every user can read when they have no private one. The caller must be an admin
+ * (enforced in app/api/secrets/route.ts). `updatedBy` is the admin acting; it becomes the creator on insert.
+ */
 export async function setPublicSecret(service: string, name: string, value: string, updatedBy: string): Promise<void> {
   await ensureSecretsTable();
   await query(
-    `INSERT INTO service_secrets (owner, service, name, ciphertext, updated_by, updated_at)
-     VALUES ($1, $2, $3, $4, $5, now())
+    `INSERT INTO service_secrets (owner, service, name, ciphertext, updated_by, created_by, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $5, now())
      ON CONFLICT (owner, service, name)
      DO UPDATE SET ciphertext = EXCLUDED.ciphertext, updated_by = EXCLUDED.updated_by, updated_at = now()`,
     [PUBLIC_OWNER, service, name, encryptSecret(value), updatedBy],
@@ -105,21 +104,27 @@ export async function setPublicSecret(service: string, name: string, value: stri
 export async function claimPublicSecret(service: string, name: string, value: string, updatedBy: string): Promise<boolean> {
   await ensureSecretsTable();
   const res = await query(
-    `INSERT INTO service_secrets (owner, service, name, ciphertext, updated_by, updated_at)
-     VALUES ($1, $2, $3, $4, $5, now())
+    `INSERT INTO service_secrets (owner, service, name, ciphertext, updated_by, created_by, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $5, now())
      ON CONFLICT (owner, service, name) DO NOTHING`,
     [PUBLIC_OWNER, service, name, encryptSecret(value), updatedBy],
   );
   return res.rowCount === 1;
 }
 
-type Found = { scope: "private" | "public"; ciphertext: string; updated_at: Date; updated_by: string };
+type Found = {
+  scope: "private" | "public";
+  ciphertext: string;
+  updated_at: Date;
+  updated_by: string;
+  created_by: string;
+};
 
 /** The owner's private row if it exists, otherwise the public row, otherwise null. */
 async function findSecret(owner: string, service: string, name: string): Promise<Found | null> {
   await ensureSecretsTable();
-  const res = await query<{ owner: string; ciphertext: string; updated_at: Date; updated_by: string }>(
-    `SELECT owner, ciphertext, updated_at, updated_by FROM service_secrets
+  const res = await query<{ owner: string; ciphertext: string; updated_at: Date; updated_by: string; created_by: string }>(
+    `SELECT owner, ciphertext, updated_at, updated_by, created_by FROM service_secrets
      WHERE service = $1 AND name = $2 AND owner IN ($3, $4)
      ORDER BY (owner = $3) DESC
      LIMIT 1`,
@@ -128,7 +133,13 @@ async function findSecret(owner: string, service: string, name: string): Promise
   const row = res.rows[0];
   if (!row) return null;
   const scope = row.owner === PUBLIC_OWNER ? "public" : "private";
-  return { scope, ciphertext: row.ciphertext, updated_at: row.updated_at, updated_by: row.updated_by };
+  return {
+    scope,
+    ciphertext: row.ciphertext,
+    updated_at: row.updated_at,
+    updated_by: row.updated_by,
+    created_by: row.created_by,
+  };
 }
 
 /** The decrypted private value, else the public value, or null if neither is set. */
@@ -147,6 +158,7 @@ export async function getSecretMeta(owner: string, service: string, name: string
     scope: found.scope,
     updatedAt: found.updated_at.toISOString(),
     updatedBy: found.updated_by,
+    createdBy: found.created_by,
   };
 }
 
@@ -160,8 +172,15 @@ export async function deleteSecret(owner: string, service: string, name: string)
 /** Metadata for the caller's private secrets and all public ones. Never includes values. */
 export async function listSecrets(owner: string): Promise<SecretMeta[]> {
   await ensureSecretsTable();
-  const res = await query<{ owner: string; service: string; name: string; updated_at: Date; updated_by: string }>(
-    `SELECT owner, service, name, updated_at, updated_by FROM service_secrets
+  const res = await query<{
+    owner: string;
+    service: string;
+    name: string;
+    updated_at: Date;
+    updated_by: string;
+    created_by: string;
+  }>(
+    `SELECT owner, service, name, updated_at, updated_by, created_by FROM service_secrets
      WHERE owner IN ($1, $2)
      ORDER BY service, name`,
     [owner, PUBLIC_OWNER],
@@ -172,5 +191,6 @@ export async function listSecrets(owner: string): Promise<SecretMeta[]> {
     scope: row.owner === PUBLIC_OWNER ? "public" : "private",
     updatedAt: row.updated_at.toISOString(),
     updatedBy: row.updated_by,
+    createdBy: row.created_by,
   }));
 }

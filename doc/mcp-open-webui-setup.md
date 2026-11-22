@@ -77,7 +77,6 @@ The discovery document is at `https://auth.<host>/realms/ai-stack/.well-known/op
 | `/api/mcp/openfda` | `search_adverse_events`, `search_recall`, `search_510k`, and 5 other `search_*` tools, plus API-key tools |
 | `/api/mcp/gpss-api` | `search_patents`, `set_gpss_credentials`, `get_gpss_credential_status`, `delete_gpss_credentials` |
 | `/api/mcp/docling` | `convert_document_url`, `start_document_conversion`, `get_conversion_status`, `get_conversion_result` |
-| `/api/mcp/scheduler` | `schedule_reminder`, `list_reminders`, `cancel_reminder` (reminders are private to each user and are posted into the chat they were created from; needs the Open WebUI API key saved with `line_set_credentials`, not in env) |
 | `/api/mcp/line` | `line_set_credentials` (secure form, owner only), `line_set_user_profile` (owner only; fills the reply template variables), `line_check_config`, `line_check_api`, `line_check_tunnel` (status checks; no secret values) |
 
 Each endpoint also serves `/api/mcp/<name>/protected-resource`, which describes the Keycloak authorization server.

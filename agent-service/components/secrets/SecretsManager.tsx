@@ -23,6 +23,7 @@ export type SecretsManagerProps = {
   locale: string;
   initial: SecretMeta[];
   canWritePublic: boolean;
+  currentOwner: string;
 };
 
 type Notice = { severity: "success" | "error"; text: string } | null;
@@ -34,6 +35,7 @@ function SecretsTable({
   locale,
   items,
   canWritePublic,
+  currentOwner,
   onDelete,
   busy,
 }: {
@@ -41,6 +43,7 @@ function SecretsTable({
   locale: string;
   items: SecretMeta[];
   canWritePublic: boolean;
+  currentOwner: string;
   onDelete: (item: SecretMeta) => void;
   busy: boolean;
 }) {
@@ -72,6 +75,18 @@ function SecretsTable({
       valueFormatter: (value: string) => formatDateTime(value, locale),
     },
     { field: "updatedBy", headerName: t.updatedBy, flex: 1, minWidth: 120 },
+    {
+      field: "createdBy",
+      headerName: t.createdBy,
+      flex: 1,
+      minWidth: 120,
+      // The creator is a Keycloak user ID. Show "You" for the signed-in user's own rows.
+      renderCell: (params) => {
+        const creator = params.value as string | null;
+        if (!creator) return "—";
+        return creator === currentOwner ? t.you : creator;
+      },
+    },
     {
       field: "actions",
       headerName: "",
@@ -111,7 +126,7 @@ function SecretsTable({
   );
 }
 
-export default function SecretsManager({ t, locale, initial, canWritePublic }: SecretsManagerProps) {
+export default function SecretsManager({ t, locale, initial, canWritePublic, currentOwner }: SecretsManagerProps) {
   const router = useRouter();
   const [scope, setScope] = useState<SecretScope>("private");
   const [service, setService] = useState("");
@@ -247,6 +262,7 @@ export default function SecretsManager({ t, locale, initial, canWritePublic }: S
         locale={locale}
         items={initial}
         canWritePublic={canWritePublic}
+        currentOwner={currentOwner}
         onDelete={remove}
         busy={busy}
       />

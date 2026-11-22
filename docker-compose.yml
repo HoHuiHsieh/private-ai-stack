@@ -44,75 +44,6 @@ services:
     restart: unless-stopped
     networks: [backend]
 
-  # Ollama: serves the embedding model used by Open WebUI RAG. Internal only (no ports).
-  ollama:
-    image: ollama/ollama:latest
-    env_file: [.env]
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    volumes:
-      - ollama_data:/root/.ollama
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 10s
-      timeout: 10s
-      retries: 20
-    restart: unless-stopped
-    networks: [backend]
-
-  # One-shot: pulls OLLAMA_EMBED_MODEL into the ollama server (see .env.example)
-  ollama-pull:
-    image: ollama/ollama:latest
-    env_file: [.env, env/.env.ollama]
-    entrypoint: ["/bin/sh", "-c", "OLLAMA_HOST=\"$$OLLAMA_SERVER_URL\" ollama pull \"$$OLLAMA_EMBED_MODEL\""]
-    depends_on:
-      ollama:
-        condition: service_healthy
-    restart: "no"
-    networks: [backend]
-
-  # Docling Serve: document conversion API (PDF/DOCX/etc. to Markdown/JSON). Internal only (no ports).
-  # Reachable from other services at http://docling:5001
-  docling:
-    image: ghcr.io/docling-project/docling-serve-cu130:main
-    env_file: [.env, env/.env.docling]
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    volumes:
-      - ./certs:/certs:ro   # SSL_CERT_FILE in .env points here
-    depends_on:
-      certs:
-        condition: service_completed_successfully
-    restart: unless-stopped
-    networks: [backend]
-
-  # Speaches (faster-whisper): OpenAI-compatible speech-to-text at /v1/audio/transcriptions.
-  # Internal only (no ports). Reachable from other services at http://whisper:8000
-  whisper:
-    image: ghcr.io/speaches-ai/speaches:latest-cuda
-    env_file: [env/.env.whisper]
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    volumes:
-      - whisper_models:/home/ubuntu/.cache/huggingface   # downloaded Whisper models
-    restart: unless-stopped
-    networks: [backend]
-
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
     env_file: [.env, env/.env.open-webui]
@@ -128,8 +59,6 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_started
-      ollama-pull:
-        condition: service_completed_successfully
     restart: unless-stopped
     networks: [backend]
 
@@ -142,59 +71,11 @@ services:
       - "host.docker.internal:host-gateway"   # reach vLLM running on the host
     volumes:
       - ./certs:/certs:ro
-      - ./openwebui/line-bot-tools.json:/app/config/line-bot-tools.json:ro   # LINE bot tool list (read per request)
-      - ./openwebui/line-bot-features.json:/app/config/line-bot-features.json:ro   # LINE bot chat features (read per request)
     depends_on:
       certs:
         condition: service_completed_successfully
       pgvector:
         condition: service_healthy
-    restart: unless-stopped
-    networks: [backend]
-
-  # ngrok: public HTTPS tunnel for the LINE webhook (LINE must reach agent-service from the internet).
-  # Outbound only, no published ports. Forwards to agent-service:3000 on the backend network.
-  # Secrets (NGROK_AUTHTOKEN) come from env/.env.ngrok.
-  ngrok:
-    image: ngrok/ngrok:3
-    env_file:
-      - path: env/.env.ngrok
-        required: false   # create it with NGROK_AUTHTOKEN; the stack still starts without it
-    command: ["http", "agent-service:3000"]
-    depends_on:
-      agent-service:
-        condition: service_started
-    restart: unless-stopped
-    networks: [backend]
-
-  # BookStack needs MariaDB/MySQL (it does not support Postgres). Internal only.
-  mariadb:
-    image: mariadb:11
-    env_file: [.env, env/.env.mariadb]
-    volumes:
-      - mariadb_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-    restart: unless-stopped
-    networks: [backend]
-
-  bookstack:
-    image: ghcr.io/linuxserver/bookstack:latest
-    env_file: [.env, env/.env.bookstack]
-    volumes:
-      - bookstack_config:/config
-      - ./bookstack/php-local.ini:/config/php/php-local.ini:ro   # PHP: trust the stack CA for OIDC discovery
-      - ./certs:/certs:ro
-    depends_on:
-      certs:
-        condition: service_completed_successfully
-      mariadb:
-        condition: service_healthy
-      keycloak:
-        condition: service_started
     restart: unless-stopped
     networks: [backend]
 
@@ -217,10 +98,6 @@ services:
         condition: service_started
       agent-service:
         condition: service_started
-      bookstack:
-        condition: service_started
-      docling:
-        condition: service_started
     restart: unless-stopped
     networks:
       backend:
@@ -238,7 +115,3 @@ networks:
 volumes:
   pgdata:
   openwebui_data:
-  ollama_data:
-  whisper_models:
-  mariadb_data:
-  bookstack_config:

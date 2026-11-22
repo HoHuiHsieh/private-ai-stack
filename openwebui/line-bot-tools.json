@@ -3,6 +3,5 @@
     "server:mcp:docling",
     "server:mcp:gpss-api",
     "server:mcp:ncbi-paper-search",
-    "server:mcp:openfda-database-search",
-    "server:mcp:scheduler"
+    "server:mcp:openfda-database-search"
 ]

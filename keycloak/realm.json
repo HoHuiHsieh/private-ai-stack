@@ -21,7 +21,10 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "rootUrl": "${CHAT_PUBLIC_URL}",
-      "redirectUris": ["${CHAT_PUBLIC_URL}/oauth/oidc/callback"],
+      "redirectUris": [
+        "${CHAT_PUBLIC_URL}/oauth/oidc/callback",
+        "${CHAT_PUBLIC_URL}/oauth/clients/*"
+      ],
       "webOrigins": ["${CHAT_PUBLIC_URL}"],
       "defaultClientScopes": ["openid", "email", "profile", "roles"]
     },
