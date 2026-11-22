@@ -32,8 +32,8 @@ Only nginx publishes ports (80 and 443). Every other service is reachable only o
 - `env/`: per-service settings. Each `env/.env.<service>.example` is a template. `env/.env.dev` is
   the tracked dev override.
 - `models.json.example`: tiered model configuration template showing hosted and local sources for LLM,
-  VLM, embedding, and audio workloads. Copy it to `services/<name>/models.json` and keep only the
-  categories, tiers, and providers that service uses.
+  VLM, embedding, and audio workloads. Copy it to the gitignored root `models.json` and fill in the
+  API keys and model IDs used by this deployment.
 - `agent-service/`: Next.js app (App Router, MUI, LangGraph).
 - `services/`: sub-projects (`bookstack`, `docling`, `line`, `vllm-embedding`, `whisper`), each with its
   own README.
@@ -86,7 +86,7 @@ service changes there first, then commit the updated submodule revision in the r
 ## Configuration rules
 
 - **Secrets stay out of git.** `.env`, `env/.env.*` (except the `*.example` templates and
-  `env/.env.dev`), and `certs/*` are ignored by `.gitignore`.
+  `env/.env.dev`), the real root `models.json`, and `certs/*` are ignored by `.gitignore`.
 - **Shared settings go in `.env`.** Service-specific settings go in `env/.env.<service>`, which
   `docker-compose.yml` loads through `env_file`. Compose files hold no literal values, apart from
   `${VAR}` hostname interpolation.
@@ -95,11 +95,15 @@ service changes there first, then commit the updated submodule revision in the r
 
 ### Model configuration example
 
-`models.json.example` contains no secret values. Provider credentials are referenced by environment
-variable name through `apiKeyEnv`; their values belong in the service env file.
+`models.json.example` contains placeholders only. Copy it to the root `models.json`, which is gitignored,
+and set each provider's real API key directly in the source's `apiKey` field. Never commit the real
+`models.json` or put credentials in the tracked example.
+
+Omit `apiKey` for local services that do not require authentication. The `apiKeyEnv` indirection is not
+supported.
 
 ```sh
-cp models.json.example services/<name>/models.json
+cp models.json.example models.json
 ```
 
 Before using the copied file, replace the `REPLACE_WITH_*` model IDs, remove unused sources and categories,

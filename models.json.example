@@ -4,12 +4,12 @@
     "openai": {
       "type": "openai",
       "baseUrl": "https://api.openai.com/v1",
-      "apiKeyEnv": "OPENAI_API_KEY"
+      "apiKey": "REPLACE_WITH_OPENAI_API_KEY"
     },
     "anthropic": {
       "type": "anthropic",
       "baseUrl": "https://api.anthropic.com",
-      "apiKeyEnv": "ANTHROPIC_API_KEY"
+      "apiKey": "REPLACE_WITH_ANTHROPIC_API_KEY"
     },
     "local-ollama": {
       "type": "ollama",
@@ -18,7 +18,7 @@
     "nvidia-sync-model-launcher": {
       "type": "openai-compatible",
       "baseUrl": "http://host.docker.internal:8000/v1",
-      "apiKeyEnv": "LLM_API_KEY"
+      "apiKey": "REPLACE_WITH_LLM_API_KEY"
     },
     "services/vllm-embedding": {
       "type": "openai-compatible",
@@ -65,7 +65,7 @@
     },
     "audio": {
       "tiers": {
-        "transcription": {
+        "standard": {
           "source": "services/whisper",
           "model": "Systran/faster-whisper-small",
           "task": "transcription"

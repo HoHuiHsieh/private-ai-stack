@@ -30,7 +30,8 @@ The agent should:
    https://github.com/HoHuiHsieh/private-ai-stack.git`. For an existing checkout, run
    `git submodule update --init --recursive` so all `services/<name>/` repositories are present.
    Create `.env` and `env/.env.*` from the `*.example` templates (never copy `env/.env.dev`). Create each
-   sub-project's env files from `services/<name>/env/*.example`.
+   sub-project's env files from `services/<name>/env/*.example`. Copy `models.json.example` to the
+   gitignored root `models.json`, then enter the deployment's model IDs and provider API keys there.
 2. Generate every secret with `openssl rand -hex 32`, one value per secret. `SECRETS_ENCRYPTION_KEY` must be 32+
    characters (agent-service: 64 hex). Share a value across files only where the templates say "same as".
 3. Fill in hostnames, `*_PUBLIC_URL` values (BookStack at `https://<APP_HOST>/bookstack`, Docling at

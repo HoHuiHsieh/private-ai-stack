@@ -18,7 +18,6 @@ services/<name>/
 ├── Dockerfile                  # targets: dev (hot reload), runner (prod)
 ├── docker-compose.yml          # prod services (what ./start.sh prod <name> runs)
 ├── docker-compose.dev.yml      # dev overrides (what ./start.sh dev <name> adds)
-├── models.json                 # tiered model config, bind-mounted read-only (see below)
 ├── env/
 │   ├── .env.<name>.example     # tracked template for service secrets and settings
 │   ├── .env.dev                # tracked, non-secret dev overrides only (optional)
@@ -60,11 +59,14 @@ dist/
 *.tsbuildinfo
 ```
 
-`models.json` is tracked. It holds no secrets (only environment variable names), so commit it.
+Use the root `models.json.example` as the tracked template. The real root `models.json` is gitignored
+because it contains API keys; create it from the example and fill provider credentials locally.
 
 ## Step 3: `models.json` (tiered model configuration)
 
-`models.json` sits at the service root. The compose file bind-mounts it read-only into the container at `/app/config/models.json`, the same way `openwebui/line-bot-tools.json` is mounted into agent-service. The service reads it at startup. Restart the service to apply changes.
+The shared root `models.json` is copied from `models.json.example`. Each service compose file bind-mounts
+`../../models.json` read-only at `/app/config/models.json`. The service reads it at startup. Restart the
+service after changing it.
 
 ### Schema
 
@@ -75,12 +77,12 @@ dist/
     "openai": {
       "type": "openai",
       "baseUrl": "https://api.openai.com/v1",
-      "apiKeyEnv": "OPENAI_API_KEY"
+      "apiKey": "REPLACE_WITH_OPENAI_API_KEY"
     },
     "anthropic": {
       "type": "anthropic",
       "baseUrl": "https://api.anthropic.com",
-      "apiKeyEnv": "ANTHROPIC_API_KEY"
+      "apiKey": "REPLACE_WITH_ANTHROPIC_API_KEY"
     },
     "local-ollama": {
       "type": "ollama",
@@ -89,7 +91,7 @@ dist/
     "local-vllm": {
       "type": "openai-compatible",
       "baseUrl": "http://host.docker.internal:8000/v1",
-      "apiKeyEnv": "VLLM_API_KEY"
+      "apiKey": "REPLACE_WITH_VLLM_API_KEY"
     },
     "local-whisper": {
       "type": "openai-compatible",
@@ -141,8 +143,8 @@ The model IDs above are examples. Check the current IDs with the provider's docs
   | `openai-compatible` | Any OpenAI-style server: vLLM, Speaches (`whisper`), llama.cpp, LM Studio | vLLM on the host: `http://host.docker.internal:<port>/v1` (needs `extra_hosts`) |
 
   vLLM is `openai-compatible`. There is no separate `vllm` type.
-- **Secrets never go in `models.json`.** `apiKeyEnv` names an environment variable. The value lives in `env/.env.<name>`, which the compose file loads through `env_file`. Omit `apiKeyEnv` when the source needs no key.
-- **Validate at startup.** The loader must check: `version === 1`; every category and tier is well-formed; every `source` exists; every `apiKeyEnv` variable is set (fail with the variable name, never its value); tier names are unique within a category.
+- **API keys go in the root `models.json`, not in the tracked example.** Put each real key in the source's `apiKey` field and keep the root `models.json` gitignored. Omit `apiKey` when the source needs no key.
+- **Validate at startup.** The loader must check: `version === 1`; every category and tier is well-formed; every `source` exists; `apiKey` is a non-empty string when present; tier names are unique within a category. Reject the old `apiKeyEnv` field.
 - **Expose a single lookup**, for example `getModel(category, tier)`, that returns `{ type, baseUrl, apiKey, model, ...extras }`. Application code asks for a tier, never a provider or model ID.
 
 Put the loader at `src/config/models.ts` (or the language equivalent). Keep the file path in one constant, `/app/config/models.json`, and have the compose mount target match it.
@@ -164,7 +166,7 @@ services:
       - ../../.env                 # shared hostnames and CA bundle (root stack)
       - ./env/.env.<name>          # service secrets and settings
     volumes:
-      - ./models.json:/app/config/models.json:ro
+      - ../../models.json:/app/config/models.json:ro
       - ../../certs:/certs:ro      # only if the service needs the stack CA
     networks: [backend]
     restart: unless-stopped
@@ -454,7 +456,7 @@ Nothing else in the root changes unless the user approves it. Do not edit root `
 ## Don'ts
 
 - Don't add `ports:` to any compose file. Only nginx publishes ports.
-- Don't put API keys, tokens, or passwords in `models.json`, compose files, or code. Use the env var named in `apiKeyEnv`.
+- Keep the real root `models.json` gitignored because it contains API keys. Never put its real keys in the tracked example, compose files, code, or commits.
 - Don't have the service read or print `env/.env.<name>` or `.env` during setup.
 - Don't add services to the root compose files. Keep them in `services/<name>/`.
 - Don't restart containers for code changes in dev. Hot reload picks them up. Restart only after installing a package, or after changing `models.json` or env values.
