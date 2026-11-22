@@ -79,6 +79,17 @@ services:
     restart: unless-stopped
     networks: [backend]
 
+  # Shell/file workspace for Open WebUI tools. Multi-user mode gives each user their own
+  # directory under /home, but it is NOT a security boundary between users.
+  # Not published on any port; Open WebUI reaches it at http://open-terminal:8000.
+  open-terminal:
+    image: ghcr.io/open-webui/open-terminal
+    env_file: [env/.env.open-terminal]
+    volumes:
+      - openterminal_data:/home
+    restart: unless-stopped
+    networks: [backend]
+
   nginx:
     image: nginx:1.27-alpine
     env_file: [.env]
@@ -115,3 +126,4 @@ networks:
 volumes:
   pgdata:
   openwebui_data:
+  openterminal_data:

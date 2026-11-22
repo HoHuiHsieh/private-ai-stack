@@ -1,4 +1,15 @@
 # Rendered by the nginx image's envsubst (only *_HOST vars, see NGINX_ENVSUBST_FILTER).
+#
+# Routing:
+#   ${AUTH_HOST}                 -> keycloak
+#   ${CHAT_HOST}                 -> open-webui (root)
+#   ${APP_HOST}/                 -> agent-service (portal, root)
+#   ${APP_HOST}/bookstack/       -> bookstack      (services/bookstack, prefix stripped)
+#   ${APP_HOST}/docling/         -> docling        (services/docling, prefix stripped)
+#   ${APP_HOST}/api/mcp/<name>   -> MCP endpoints (paths unchanged, see agent-service registry)
+#
+# Upstreams behind a path prefix are set in variables and resolved per request, so nginx
+# still starts when a service stack is not running (requests get 502 until it is up).
 
 map $http_upgrade $connection_upgrade {
     default upgrade;
@@ -33,7 +44,7 @@ server {
     }
 }
 
-# --- Open WebUI ---
+# --- Open WebUI (stays on its own host) ---
 server {
     listen 443 ssl;
     http2 on;
@@ -58,52 +69,7 @@ server {
     }
 }
 
-# --- BookStack ---
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name ${BOOKSTACK_HOST};
-
-    ssl_certificate     /etc/nginx/certs/tls.crt;
-    ssl_certificate_key /etc/nginx/certs/tls.key;
-    client_max_body_size 100m;
-
-    location / {
-        proxy_pass http://bookstack:80;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-    }
-}
-
-# --- Docling Serve (document conversion API and UI) ---
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name ${DOCLING_HOST};
-
-    ssl_certificate     /etc/nginx/certs/tls.crt;
-    ssl_certificate_key /etc/nginx/certs/tls.key;
-    client_max_body_size 100m;   # documents can be large
-
-    location / {
-        proxy_pass http://docling:5001;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_read_timeout 3600s;    # conversions can take minutes
-    }
-}
-
-# --- agent-service (+ static files) ---
+# --- App host: agent-service portal, /<service> subpaths, MCP endpoints ---
 server {
     listen 443 ssl;
     http2 on;
@@ -111,6 +77,10 @@ server {
 
     ssl_certificate     /etc/nginx/certs/tls.crt;
     ssl_certificate_key /etc/nginx/certs/tls.key;
+    client_max_body_size 100m;
+
+    # Docker's embedded DNS. Used for variable upstreams so a missing backend does not stop nginx.
+    resolver 127.0.0.11 valid=30s ipv6=off;
 
     location /static/ {
         alias /usr/share/nginx/static/;
@@ -119,9 +89,50 @@ server {
         try_files $uri =404;
     }
 
-    # LINE MCP runs in services/line (line). Streams SSE, so no buffering.
+    # --- BookStack at /bookstack/ (services/bookstack) ---
+    location = /bookstack {
+        return 301 /bookstack/;
+    }
+
+    location /bookstack/ {
+        set $bookstack_upstream http://bookstack:80;
+        rewrite ^/bookstack/(.*)$ /$1 break;
+        proxy_pass $bookstack_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /bookstack;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+
+    # --- Docling Serve at /docling/ (services/docling) ---
+    location = /docling {
+        return 301 /docling/;
+    }
+
+    location /docling/ {
+        set $docling_upstream http://docling:5001;
+        rewrite ^/docling/(.*)$ /$1 break;
+        proxy_pass $docling_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /docling;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 3600s;    # conversions can take minutes
+    }
+
+    # --- MCP endpoints (paths unchanged; clients and the registry use them) ---
+    # LINE MCP (services/line). Streams SSE, so no buffering.
     location /api/mcp/line {
-        proxy_pass http://line:3000;
+        set $line_mcp_upstream http://line:3000;
+        proxy_pass $line_mcp_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -132,9 +143,10 @@ server {
         proxy_read_timeout 3600s;
     }
 
-    # Docling MCP runs in services/docling (docling-mcp). Streams SSE, so no buffering.
+    # Docling MCP (services/docling). Streams SSE, so no buffering.
     location /api/mcp/docling {
-        proxy_pass http://docling-mcp:3000;
+        set $docling_mcp_upstream http://docling-mcp:3000;
+        proxy_pass $docling_mcp_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -145,9 +157,10 @@ server {
         proxy_read_timeout 3600s;
     }
 
-    # BookStack MCP runs in services/bookstack (bookstack-mcp). Streams SSE, so no buffering.
+    # BookStack MCP (services/bookstack). Streams SSE, so no buffering.
     location /api/mcp/bookstack {
-        proxy_pass http://bookstack-mcp:3000;
+        set $bookstack_mcp_upstream http://bookstack-mcp:3000;
+        proxy_pass $bookstack_mcp_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -158,6 +171,7 @@ server {
         proxy_read_timeout 3600s;
     }
 
+    # --- agent-service portal (root) ---
     location / {
         proxy_pass http://agent-service:3000;
         proxy_http_version 1.1;

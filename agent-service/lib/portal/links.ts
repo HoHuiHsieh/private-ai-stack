@@ -35,13 +35,14 @@ export function authHostUrl(): string | undefined {
 }
 
 export function hostLinks(t: Messages): HostLink[] {
+  // Open WebUI keeps its own host. BookStack and Docling are served under the app host (nginx: /bookstack/, /docling/).
+  const app = appUrl();
   const candidates = [
-    { ...t.hosts.openWebUI, env: "CHAT_PUBLIC_URL" },
-    { ...t.hosts.bookstack, env: "BOOKSTACK_PUBLIC_URL" },
-    { ...t.hosts.docling, env: "DOCLING_PUBLIC_URL" },
+    { ...t.hosts.openWebUI, href: publicUrl("CHAT_PUBLIC_URL") },
+    { ...t.hosts.bookstack, href: app ? `${app}/bookstack/` : undefined },
+    { ...t.hosts.docling, href: app ? `${app}/docling/` : undefined },
   ];
-  return candidates.flatMap(({ title, description, env }) => {
-    const href = publicUrl(env);
-    return href ? [{ title, description, href }] : [];
-  });
+  return candidates.flatMap(({ title, description, href }) =>
+    href ? [{ title, description, href }] : [],
+  );
 }

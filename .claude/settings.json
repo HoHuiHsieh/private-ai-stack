@@ -3,7 +3,6 @@
     "allow": [
       "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml exec agent-service npm *)",
       "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml exec agent-service npx *)",
-      "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml restart agent-service)",
       "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml logs *)",
       "Bash(docker compose -f docker-compose.yml -f docker-compose.dev.yml ps *)",
       "Bash(docker compose logs *)",
@@ -14,9 +13,26 @@
       "Edit(./env/**)",
       "Write(./env/**)"
     ],
+    "ask": [
+      "Bash(start.sh *)",
+      "Bash(docker compose*restart*)",
+      "Bash(docker restart *)"
+    ],
     "deny": [
       "Bash(rm -rf *)",
-      "Bash(npm *)"
+      "Bash(npm *)",
+      "Bash(docker compose*pgvector*)",
+      "Bash(docker * private-ai-stack-pgvector*)",
+      "Bash(docker compose*keycloak*)",
+      "Bash(docker * private-ai-stack-keycloak*)",
+      "Bash(docker compose*open-webui*)",
+      "Bash(docker * private-ai-stack-open-webui*)",
+      "Bash(docker compose*down*)",
+      "Bash(docker volume rm*)",
+      "Bash(docker volume prune*)",
+      "Bash(docker system prune*)",
+      "Bash(*private-ai-stack_pgdata*)",
+      "Bash(*private-ai-stack_openwebui_data*)"
     ]
   }
 }
