@@ -21,7 +21,7 @@ services/<name>/
 ├── env/
 │   ├── .env.<name>.example     # tracked template for service secrets and settings
 │   ├── .env.dev                # tracked, non-secret dev overrides only (optional)
-│   └── .env.<name>             # real values, gitignored, never read or printed by Claude
+│   └── .env.<name>             # real values, gitignored, never read or printed
 ├── src/                        # service code (language: see step 1)
 └── README.md
 ```
@@ -125,7 +125,7 @@ service after changing it.
 }
 ```
 
-The model IDs above are examples. Check the current IDs with the provider's docs or `/v1/models` before you rely on them. The Claude IDs in the example are from the current family.
+The model IDs above are examples. Check the current IDs with the provider's docs or `/v1/models` before you rely on them.
 
 ### Rules
 
@@ -255,7 +255,7 @@ For a service with a web UI or an OIDC login, add a confidential client to `keyc
 ### 5c. Add the roles and env names
 
 - Add each role to `roles.realm` in `keycloak/realm.json`.
-- Add every new `${...}` name to `env/.env.keycloak.example`, and set the real values in `env/.env.keycloak` (the user fills these in). Claude must not read or print that file.
+- Add every new `${...}` name to `env/.env.keycloak.example`, and set the real values in `env/.env.keycloak` (the user fills these in).
 - Mirror the service's own settings (issuer, JWKS URL, audience, client ID and secret) in `env/.env.<name>.example`.
 
 `keycloak/realm.json` may already have uncommitted changes. Edit only the lines you need, and check `git diff` afterward.
@@ -412,7 +412,7 @@ Do not run `npm install` on the host. It creates a second `node_modules` that th
 
 - `env/.env.<name>.example`: every variable the service reads, with placeholder values and a comment for each. Keep it tracked.
 - `env/.env.dev`: only non-secret dev overrides, such as `LOG_LEVEL=debug`. Keep it tracked.
-- `env/.env.<name>`: real values. The user creates it. Claude must not read or print it (see CLAUDE.md). Reference variable names only, and check them against the `.example` file.
+- `env/.env.<name>`: real values. The user creates it. Reference variable names only, and check them against the `.example` file.
 
 ## Step 10: Start and verify
 
@@ -438,8 +438,7 @@ Commit in the service repo, not the root repo, unless the root changes (`start.s
 2. Stage files by name. Do not use `git add -A` or `git add .`. Never stage `env/.env.<name>`, `env/.env.dev` if it contains secrets, or `node_modules/`.
 3. Check `git status` and confirm the staged list.
 4. Commit with a short imperative message, e.g. `Add <name> service scaffold`.
-5. Do not add a `Co-Authored-By` trailer, a "Generated with Claude Code" footer, or any agent attribution. The project CLAUDE.md forbids these.
-6. Do not push. Pushing needs the user's go-ahead.
+5. Do not push. Pushing needs the user's go-ahead.
 
 ## Root repo changes this skill makes
 
