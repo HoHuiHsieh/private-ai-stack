@@ -1,0 +1,17 @@
+[
+    {
+        "type": "mcp",
+        "url": "https://app.192-168-0-107.sslip.io/api/mcp/pg-query",
+        "spec_type": "url",
+        "spec": "",
+        "path": "openapi.json",
+        "auth_type": "oauth_2.1_static",
+        "key": "",
+        "info": {
+            "id": "pg-query",
+            "name": "pg-query",
+            "description": "pg-query answers plain-language requests with rows from a Postgres database. It reads the database's INFORMATION_SCHEMA, writes a single read-only SELECT with the local LLM, validates it, and runs it in a read-only transaction. The target database connection is stored per user via a secure form.",
+            "oauth_resource_parameter": "auto"
+        }
+    }
+]

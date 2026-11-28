@@ -16,3 +16,6 @@
 [submodule "services/docgen"]
 	path = services/docgen
 	url = https://github.com/HoHuiHsieh/private-ai-stack-docgen.git
+[submodule "services/pg-query"]
+	path = services/pg-query
+	url = https://github.com/HoHuiHsieh/private-ai-stack-pg-query.git
