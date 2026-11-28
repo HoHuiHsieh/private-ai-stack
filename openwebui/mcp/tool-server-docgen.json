@@ -1,0 +1,17 @@
+[
+    {
+        "type": "mcp",
+        "url": "https://app.192-168-0-107.sslip.io/api/mcp/docgen",
+        "spec_type": "url",
+        "spec": "",
+        "path": "openapi.json",
+        "auth_type": "oauth_2.1_static",
+        "key": "",
+        "info": {
+            "id": "docgen",
+            "name": "docgen",
+            "description": "docgen designs a document schema (nested sections, tone/register/mood) and generates the structured document that matches it. Schemas are cached per user; generated documents are pushed to the chat as a markdown code block.",
+            "oauth_resource_parameter": "auto"
+        }
+    }
+]

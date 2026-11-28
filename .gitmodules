@@ -13,3 +13,6 @@
 [submodule "services/whisper"]
 	path = services/whisper
 	url = https://github.com/HoHuiHsieh/private-ai-stack-whisper.git
+[submodule "services/docgen"]
+	path = services/docgen
+	url = https://github.com/HoHuiHsieh/private-ai-stack-docgen.git
